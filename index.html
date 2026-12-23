@@ -43,20 +43,19 @@
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scrollbar::-webkit-scrollbar-track { background: #F5F2EB; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #B48A5A; border-radius: 3px; }
-    /* Mobile dvh-aware sticky scroll-scrub video container */
-    .scroll-scrub { height: 220vh; overflow-x: clip; }
+    /* Scroll animation section spacer + video pinning via JS */
+    .scroll-scrub { height: 220vh; overflow-x: clip; position: relative; background: #1C1917; }
     @media (max-width: 767px) {
       .scroll-scrub { height: 160dvh; }
     }
+    /* JavaScript controls .scroll-scrub-pinned position; this remains as a fallback/hook */
     .scroll-scrub-pinned {
-      position: sticky;
-      top: 0;
-      left: 0;
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100dvh;
       min-height: 100dvh;
       background: #1C1917;
-      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -226,21 +225,52 @@
       // Section parallax for craft section
       const craftParallax = useTransform(scrollYProgress, [0, 0.5], [0, -50]);
 
-      // Scroll-linked video playback (rAF lerp for smooth scrubbing on mobile + desktop)
+      // Scroll-linked video playback (rAF lerp + JS-controlled pinning)
       useEffect(() => {
         const container = scrollSectionRef.current;
         const video = scrollVideoRef.current;
-        if (!container || !video) return;
+        const pinnedVideo = document.querySelector('.scroll-scrub-pinned');
+        if (!container || !video || !pinnedVideo) return;
 
         let rafId = null;
         let lastScrollY = window.scrollY;
 
-        const updateVideoTime = () => {
+        const updateVideoPositionAndTime = () => {
           const rect = container.getBoundingClientRect();
-          const containerHeight = container.offsetHeight;
           const vh = window.innerHeight;
 
+          // ---- Position control for .scroll-scrub-pinned based on wrapper rect ----
+          if (rect.top > 0) {
+            // BEFORE the section: absolute at top
+            pinnedVideo.style.position = 'absolute';
+            pinnedVideo.style.top = '0';
+            pinnedVideo.style.left = '0';
+            pinnedVideo.style.width = '100%';
+            pinnedVideo.style.height = '100dvh';
+            pinnedVideo.style.bottom = 'auto';
+            pinnedVideo.style.zIndex = 'auto';
+          } else if (rect.top <= 0 && rect.bottom >= vh) {
+            // DURING the section: fixed-stuck in viewport
+            pinnedVideo.style.position = 'fixed';
+            pinnedVideo.style.top = '0';
+            pinnedVideo.style.left = '0';
+            pinnedVideo.style.width = '100%';
+            pinnedVideo.style.height = '100dvh';
+            pinnedVideo.style.bottom = 'auto';
+            pinnedVideo.style.zIndex = '10';
+          } else {
+            // AFTER the section: absolute at bottom
+            pinnedVideo.style.position = 'absolute';
+            pinnedVideo.style.top = 'auto';
+            pinnedVideo.style.left = '0';
+            pinnedVideo.style.width = '100%';
+            pinnedVideo.style.height = '100dvh';
+            pinnedVideo.style.bottom = '0';
+            pinnedVideo.style.zIndex = 'auto';
+          }
+
           // Calculate scroll progress (0 to 1) across the scrub range
+          const containerHeight = container.offsetHeight;
           let progress;
           if (containerHeight <= vh) {
             progress = 1;
@@ -251,20 +281,19 @@
           const targetTime = video.duration ? progress * video.duration : 0;
           // Smooth lerp toward target instead of snapping
           video.currentTime += (targetTime - video.currentTime) * 0.1;
-          rafId = requestAnimationFrame(updateVideoTime);
         };
 
         const onScroll = () => {
           if (Math.abs(window.scrollY - lastScrollY) > 0.5) {
             lastScrollY = window.scrollY;
             if (!rafId) {
-              rafId = requestAnimationFrame(updateVideoTime);
+              rafId = requestAnimationFrame(updateVideoPositionAndTime);
             }
           }
         };
 
         window.addEventListener('scroll', onScroll, { passive: true });
-        updateVideoTime();
+        updateVideoPositionAndTime();
 
         return () => {
           if (rafId) cancelAnimationFrame(rafId);
