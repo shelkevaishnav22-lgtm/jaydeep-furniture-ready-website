@@ -1,15 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Jaideep Furnitures — Premium Furniture for a Better Tomorrow</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <!-- Framer Motion CDN Bundle matching React 18 -->
-  <script crossorigin src="https://unpkg.com/framer-motion@11.11.17/dist/framer-motion.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🪑</text></svg>">
   <script>
@@ -43,13 +38,14 @@
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scrollbar::-webkit-scrollbar-track { background: #F5F2EB; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #B48A5A; border-radius: 3px; }
-    /* Scroll animation section spacer + video pinning via JS */
+
+    /* Scroll animation section spacer + JS-controlled video pinning */
     .scroll-scrub { height: 220vh; overflow-x: clip; position: relative; background: #1C1917; }
     @media (max-width: 767px) {
       .scroll-scrub { height: 160dvh; }
     }
-    /* JavaScript controls .scroll-scrub-pinned position; this remains as a fallback/hook */
     .scroll-scrub-pinned {
+      /* JavaScript controls position; this remains as a hook/fallback */
       position: absolute;
       inset: 0;
       width: 100%;
@@ -68,6 +64,7 @@
       object-fit: cover;
     }
     @media (max-width: 767px) {
+      /* Full frame on mobile (contain instead of cropped half-video) */
       .scroll-scrub-pinned video {
         object-fit: contain;
         width: 100%;
@@ -75,25 +72,385 @@
         height: auto;
       }
     }
+
+    /* ---- Scroll-tilt cards in #collection (3D, scroll-driven, 60fps) ---- */
+    .tilt-grid { perspective: 1200px; }
+    .tilt-wrap { perspective: 1200px; }
+    .tilt-card {
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    /* ---- Animated SVG confirmation ring / checkmark ---- */
+    @keyframes drawRing {
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes drawCheck {
+      to { stroke-dashoffset: 0; }
+    }
+    .draw-ring { animation: drawRing 0.7s ease-out forwards; }
+    .draw-check { animation: drawCheck 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .pulse-glow { animation: pulseGlow 1.2s ease-out forwards; }
+    @keyframes countdown {
+      to { width: 0%; }
+    }
+    .countdown-bar { animation: countdown 5s linear forwards; }
+    @keyframes checkPop {
+      0% { transform: scale(0); opacity: 0; }
+      70% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes pulseGlow {
+      0% { transform: scale(0.85); opacity: 0; }
+      50% { opacity: 0.55; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+    @keyframes sparkleBurst {
+      0% { transform: translate(0, 0) scale(1); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0.4); opacity: 0; }
+    }
+    @keyframes bookWord {
+      0% { opacity: 0; transform: translateY(24px) rotateX(-35deg); filter: blur(6px); }
+      100% { opacity: 1; transform: translateY(0) rotateX(0deg); filter: blur(0); }
+    }
+    @keyframes fadeInUp {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes countdown {
+      to { width: 0%; }
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% center; }
+      100% { background-position: -200% center; }
+    }
+
+    .book-shimmer {
+      background: linear-gradient(90deg, #ffffff 25%, #B48A5A 50%, #10B981 75%, #ffffff 100%);
+      background-size: 300% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 3s linear infinite;
+    }
+
+    .confirm-headline {
+      /* Flat, horizontal layout — no 3D flattening of the word spans */
+    }
+    .book-word {
+      display: inline-block;
+      opacity: 0;
+      animation: bookWord 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
   </style>
 </head>
 <body class="bg-brandCream text-brandDark font-sans antialiased selection:bg-brandGold selection:text-white custom-scrollbar">
-  <div id="root"></div>
 
-  <script type="text/babel">
-    const { useState, useEffect, useRef } = React;
-    const { motion, AnimatePresence, useScroll, useTransform, useSpring, useMotionValue, useFrame } = window.Motion;
+  <!-- Top scroll progress bar -->
+  <div id="scroll-progress" class="fixed top-0 left-0 right-0 h-1 bg-brandGold z-[100] origin-left" style="transform: scaleX(0);"></div>
 
-    // ===== DIAGNOSTIC: Check Motion is available =====
-    if (typeof window.Motion === 'undefined') {
-      console.error('ERROR: window.Motion is undefined! Framer Motion CDN failed to load.');
-      console.error('Check: ' + (window.Motion ? 'Motion available' : 'window.Motion NOT available'));
-    } else {
-      console.log('OK: window.Motion is available');
-    }
+  <!-- Navbar -->
+  <header class="fixed top-0 left-0 right-0 z-50 glass-nav border-b border-brandBorder/60">
+    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl font-serif font-bold tracking-tight text-brandDark">Jaideep Furnitures</span>
+        <span class="hidden sm:inline-block w-px h-6 bg-brandStone/30"></span>
+        <span class="hidden sm:inline-block text-xs uppercase tracking-widest text-brandStone font-medium">Pune Showroom</span>
+      </div>
+      <nav class="hidden md:flex items-center gap-8">
+        <a href="#home" class="text-sm font-medium hover:text-brandGold transition-colors text-brandStone capitalize">Home</a>
+        <a href="#collection" class="text-sm font-medium hover:text-brandGold transition-colors text-brandStone capitalize">Our Collection</a>
+        <a href="#craft" class="text-sm font-medium hover:text-brandGold transition-colors text-brandStone capitalize">About Us</a>
+        <a href="#reviews" class="text-sm font-medium hover:text-brandGold transition-colors text-brandStone capitalize">Reviews</a>
+        <a href="#contact" class="text-sm font-medium hover:text-brandGold transition-colors text-brandStone capitalize">Contact</a>
+      </nav>
+      <a href="#contact" class="hidden sm:inline-flex px-6 py-2.5 gold-gradient text-white text-xs uppercase tracking-widest font-semibold rounded-none shadow-md hover:opacity-95 transition-opacity">Book Visit</a>
+    </div>
+  </header>
 
-    // Real images matching exact filenames
-    const images = {
+  <!-- 1. Hero Section — full landing image, clean & unobstructed (no overlay text / no dark overlay) -->
+  <section id="home" class="relative w-full h-screen overflow-hidden">
+    <img src="./WhatsApp%20Image%202026-12-20%20at%204.45.52%20PM.jpeg"
+         alt="Jaideep Furnitures Showroom"
+         class="w-full h-full object-cover">
+    <!-- Transparent clickable button sitting directly over the baked-in "Explore Collection" button in the image.
+         z-50 + pointer-events-auto so nothing blocks it; no overlay div covers this section. -->
+    <a href="#collection" aria-label="Explore Collection"
+       class="absolute z-50 pointer-events-auto cursor-pointer bg-transparent select-none
+              bottom-[26%] left-[34%] w-[32%] h-[12%]
+              sm:bottom-[28%] sm:left-[30%] sm:w-[38%] sm:h-[13%]"
+       onclick="event.preventDefault(); document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth' })"></a>
+  </section>
+
+  <!-- 2. Scroll Animation Video Section — locked/pinned until the video finishes, no blank gap below -->
+  <section id="video-scroll" class="scroll-scrub relative w-full overflow-x-clip">
+    <div class="scroll-scrub-pinned w-full relative">
+      <video id="scroll-video" class="opacity-100 filter-none"
+             src="./scroll%20animation.mp4" muted playsInline preload="auto"></video>
+    </div>
+  </section>
+
+  <!-- 3. Trust Strip & Stats -->
+  <section class="py-12 bg-brandDark text-white">
+    <div class="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+      <div>
+        <p class="font-serif text-4xl sm:text-5xl font-bold text-brandGold mb-1">4.4 ★</p>
+        <p class="text-xs uppercase tracking-widest text-white/70">Google Maps Rating (190+ Reviews)</p>
+      </div>
+      <div>
+        <p class="font-serif text-4xl sm:text-5xl font-bold text-brandGold mb-1">15+</p>
+        <p class="text-xs uppercase tracking-widest text-white/70">Years of Craftsmanship</p>
+      </div>
+      <div>
+        <p class="font-serif text-4xl sm:text-5xl font-bold text-brandGold mb-1">2,500+</p>
+        <p class="text-xs uppercase tracking-widest text-white/70">Pune Homes Furnished</p>
+      </div>
+      <div>
+        <p class="font-serif text-4xl sm:text-5xl font-bold text-brandGold mb-1">100%</p>
+        <p class="text-xs uppercase tracking-widest text-white/70">Solid Teak & Sheesham</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Signature Collection (#collection) -->
+  <section id="collection" class="py-24 px-4 sm:px-6 bg-brandCream">
+    <div class="w-full max-w-7xl mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-16 space-y-4">
+        <span class="text-brandGold text-xs uppercase tracking-widest font-semibold block">Curated Masterpieces</span>
+        <h2 class="font-serif text-4xl sm:text-5xl font-bold text-brandDark">Our Signature Collection</h2>
+        <p class="text-brandStone text-base">Explore solid wood dining suites, executive workstations, study desks, and luxury lounge chairs.</p>
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-3 mb-12" id="filter-tabs"></div>
+
+      <div id="product-grid" class="tilt-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-8"></div>
+    </div>
+  </section>
+
+  <!-- 5. Craft Showcase (#craft) -->
+  <section id="craft" class="py-24 px-4 sm:px-6 bg-brandDark text-white relative overflow-hidden">
+    <div class="w-full max-w-7xl mx-auto grid lg:grid-cols-12 gap-12 items-center">
+      <div class="lg:col-span-6 space-y-6">
+        <span class="text-brandGold text-xs uppercase tracking-widest font-semibold block">Pune Legacy</span>
+        <h2 class="font-serif text-4xl sm:text-5xl font-bold text-white leading-tight">Handcrafted Excellence in Every Joint & Grain</h2>
+        <p class="text-white/80 text-base leading-relaxed font-light">
+          For over 15 years, Jaideep Furnitures has been Pune's trusted destination for luxury living. Every piece of timber is hand-selected, seasoned, and joined using time-honored woodworking techniques combined with modern ergonomic engineering.
+        </p>
+        <div class="grid grid-cols-2 gap-6 pt-4">
+          <div class="border-l-2 border-brandGold pl-4">
+            <h4 class="font-serif font-bold text-xl text-white mb-1">Burmese Teak</h4>
+            <p class="text-xs text-white/70">Naturally weather-resistant, durable timber.</p>
+          </div>
+          <div class="border-l-2 border-brandGold pl-4">
+            <h4 class="font-serif font-bold text-xl text-white mb-1">Custom Upholstery</h4>
+            <p class="text-xs text-white/70">Stain-resistant velvet & breathable leatherette.</p>
+          </div>
+        </div>
+      </div>
+      <div class="lg:col-span-6">
+        <div class="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
+          <img src="./public/images/Screenshot 2026-12-20 163020.png" alt="Craftsmanship" class="w-full h-[250px] md:h-[450px] object-cover" />
+          <div class="absolute inset-0 bg-gradient-to-t from-brandDark via-transparent to-transparent flex items-end p-8">
+            <div>
+              <span class="text-brandGold text-xs uppercase tracking-widest font-semibold block">Showroom Featured Suite</span>
+              <h3 class="font-serif text-2xl font-bold text-white">Imperial Teak Dining Suite</h3>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Verified Client Reviews (#reviews) -->
+  <section id="reviews" class="py-24 px-4 sm:px-6 bg-white">
+    <div class="w-full max-w-7xl mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-16 space-y-4">
+        <span class="text-brandGold text-xs uppercase tracking-widest font-semibold block">Client Testimonials</span>
+        <h2 class="font-serif text-4xl sm:text-5xl font-bold text-brandDark">Trusted by 190+ Pune Homeowners</h2>
+        <p class="text-brandStone text-base">4.4 ★ rating on Google Maps based on authentic customer reviews.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-8">
+        <div class="group cursor-pointer relative overflow-hidden rounded-xl bg-brandCream border border-brandBorder shadow-sm p-6 sm:p-8 flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="flex text-brandGold text-lg">★★★★★</div>
+            <p class="font-serif italic text-brandDark text-base leading-relaxed">"Nice experience. Information for the product was given in details. Fittings were done properly and goods delivered to my place at very reasonable cost."</p>
+          </div>
+          <div class="pt-6 border-t border-brandBorder/60 flex items-center justify-between mt-6">
+            <div>
+              <h4 class="font-bold text-sm text-brandDark">Mahendra Bhambure</h4>
+              <span class="text-xs text-brandStone">Google Reviewer</span>
+            </div>
+            <span class="text-xs text-brandStone">5 months ago</span>
+          </div>
+        </div>
+        <div class="group cursor-pointer relative overflow-hidden rounded-xl bg-brandCream border border-brandBorder shadow-sm p-8 flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="flex text-brandGold text-lg">★★★★★</div>
+            <p class="font-serif italic text-brandDark text-base leading-relaxed">"Good customer service. Additionally a good range of home furniture items. The quality of solid wood is exceptional."</p>
+          </div>
+          <div class="pt-6 border-t border-brandBorder/60 flex items-center justify-between mt-6">
+            <div>
+              <h4 class="font-bold text-sm text-brandDark">Tanvee Dabir</h4>
+              <span class="text-xs text-brandStone">Google Reviewer</span>
+            </div>
+            <span class="text-xs text-brandStone">a month ago</span>
+          </div>
+        </div>
+        <div class="group cursor-pointer relative overflow-hidden rounded-xl bg-brandCream border border-brandBorder shadow-sm p-8 flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="flex text-brandGold text-lg">★★★★★</div>
+            <p class="font-serif italic text-brandDark text-base leading-relaxed">"Very good service!!! They have lots of variety in chairs, table, lockers. Trust worthy owner who attends customers personally."</p>
+          </div>
+          <div class="pt-6 border-t border-brandBorder/60 flex items-center justify-between mt-6">
+            <div>
+              <h4 class="font-bold text-sm text-brandDark">Maheshwar Patankar</h4>
+              <span class="text-xs text-brandStone">Google Reviewer</span>
+            </div>
+            <span class="text-xs text-brandStone">3 months ago</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Contact & Showroom Visit (#contact) -->
+  <section id="contact" class="py-24 px-4 sm:px-6 bg-brandCream border-t border-brandBorder">
+    <div class="w-full max-w-7xl mx-auto grid lg:grid-cols-12 gap-12 items-start">
+
+      <div class="lg:col-span-5 space-y-8 bg-white p-8 sm:p-10 border border-brandBorder rounded-2xl shadow-sm">
+        <div>
+          <span class="text-brandGold text-xs uppercase tracking-widest font-semibold block mb-2">Visit Our Showroom</span>
+          <h3 class="font-serif text-3xl font-bold text-brandDark mb-4">Jaideep Furnitures</h3>
+          <p class="text-brandStone text-sm leading-relaxed mb-6">
+            Near Main Road, Pune, Maharashtra, India. Open all 7 days from 10:00 AM to 9:00 PM.
+          </p>
+        </div>
+        <div class="space-y-4 border-t border-brandBorder pt-6">
+          <div class="flex items-center gap-3">
+            <span class="font-bold text-brandGold">Phone:</span>
+            <a href="tel:+919822000000" class="text-brandDark font-medium hover:text-brandGold transition-colors">+91 98220 00000</a>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="font-bold text-brandGold">Email:</span>
+            <a href="mailto:info@jaideepfurnitures.com" class="text-brandDark font-medium hover:text-brandGold transition-colors">info@jaideepfurnitures.com</a>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="font-bold text-brandGold">Google Rating:</span>
+            <span class="text-brandDark font-medium">4.4 ★ (190+ Reviews)</span>
+          </div>
+        </div>
+        <div class="pt-4">
+          <a href="https://maps.google.com/?q=Jaideep+Furnitures+Pune" target="_blank" rel="noopener noreferrer"
+             class="block w-full py-4 bg-brandDark text-white text-center text-xs uppercase tracking-widest font-semibold hover:bg-brandStone transition-colors">
+            Open in Google Maps &rarr;
+          </a>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 bg-white p-8 sm:p-10 border border-brandBorder rounded-2xl shadow-sm">
+        <div id="booking-success" class="hidden text-center py-8 space-y-4 bg-white border border-brandBorder rounded-2xl shadow-lg p-6 mx-4 sm:mx-0">
+          <!-- Animated SVG Checkmark Ring + Glow + Sparkles -->
+          <div class="mx-auto flex items-center justify-center" style="width: 86px; height: 86px; position: relative;">
+            <svg id="confirm-svg" width="86" height="86" viewBox="0 0 100 100" class="block" style="overflow: visible;">
+              <defs>
+                <radialGradient id="glowGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#B48A5A" stop-opacity="0.4"/>
+                  <stop offset="100%" stop-color="#B48A5A" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <circle class="confirm-glow" cx="50" cy="50" r="50" fill="url(#glowGrad)" opacity="0"/>
+              <circle id="confirm-ring" cx="50" cy="50" r="44" stroke="#1C1917" stroke-width="7" fill="none" stroke-linecap="round"
+                      stroke-dasharray="276" stroke-dashoffset="276"/>
+              <path id="confirm-check" d="M33 52 l12 16 l28 -32" stroke="#10B981" stroke-width="7" fill="none"
+                    stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="62" stroke-dashoffset="62"/>
+            </svg>
+            <div id="confirm-sparkles" class="absolute inset-0 pointer-events-none"></div>
+          </div>
+
+          <!-- Hero Animated Headline -->
+          <h3 id="booking-headline" class="confirm-headline text-center flex flex-wrap justify-center gap-x-2 gap-y-1 font-serif text-3xl sm:text-4xl font-bold text-neutral-900 mb-3">
+            <span class="book-word">Thank</span>
+            <span class="book-word">You!</span>
+            <span class="book-word">Your</span>
+            <span class="book-word">booking</span>
+            <span class="book-word">is</span>
+            <span class="book-word">done.</span>
+          </h3>
+
+          <!-- Subtitle & Countdown Progress Bar -->
+          <p id="booking-subtitle" class="text-neutral-700 text-sm max-w-md mx-auto font-medium">Your showroom visit has been confirmed. We look forward to welcoming you!</p>
+          <div id="booking-progress-wrap" class="w-full max-w-xs mx-auto mt-8 h-[3px] bg-brandBorder/20 rounded-full overflow-hidden">
+            <div id="booking-progress" class="h-full bg-brandGold rounded-full w-full"></div>
+          </div>
+        </div>
+
+        <form id="booking-form" class="space-y-6" onsubmit="return handleBooking(event)">
+          <div>
+            <span class="text-brandGold text-xs uppercase tracking-widest font-semibold block mb-2">Priority Booking</span>
+            <h3 class="font-serif text-3xl font-bold text-brandDark mb-2">Book a Showroom Visit</h3>
+            <p class="text-brandStone text-sm">Fill out the details below and our owner/manager will personally attend to you upon arrival.</p>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-6">
+            <div>
+              <label class="block text-xs uppercase tracking-wider font-bold text-brandDark mb-2">Your Name *</label>
+              <input type="text" required placeholder="Enter full name"
+                     class="w-full px-4 py-3 bg-brandCream border border-brandBorder text-brandDark text-sm focus:outline-none focus:border-brandGold">
+            </div>
+            <div>
+              <label class="block text-xs uppercase tracking-wider font-bold text-brandDark mb-2">Phone Number *</label>
+              <input type="tel" required placeholder="+91 98765 43210"
+                     class="w-full px-4 py-3 bg-brandCream border border-brandBorder text-brandDark text-sm focus:outline-none focus:border-brandGold">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs uppercase tracking-wider font-bold text-brandDark mb-2">Preferred Date & Time *</label>
+            <input type="date" required
+                   class="w-full px-4 py-3 bg-brandCream border border-brandBorder text-brandDark text-sm focus:outline-none focus:border-brandGold">
+          </div>
+          <div>
+            <label class="block text-xs uppercase tracking-wider font-bold text-brandDark mb-2">Specific Requirements / Notes</label>
+            <textarea rows="4" placeholder="Mention items of interest (e.g. Teak dining table, ergonomic workchair, custom sizes)..."
+                      class="w-full px-4 py-3 bg-brandCream border border-brandBorder text-brandDark text-sm focus:outline-none focus:border-brandGold"></textarea>
+          </div>
+          <button type="submit"
+                  class="w-full py-4 gold-gradient text-white text-xs uppercase tracking-widest font-semibold shadow-md hover:opacity-95 transition-opacity">
+            Confirm Showroom Visit
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-brandDark text-white py-12 px-6 border-t border-white/10">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6 text-xs text-white/70">
+      <div class="flex items-center gap-3">
+        <span class="font-serif font-bold text-white text-base">Jaideep Furnitures</span>
+        <span>— Premium Furniture Showroom, Pune</span>
+      </div>
+      <p>© 2026 Jaideep Furnitures. All rights reserved. 4.4 ★ Google Rated.</p>
+      <div class="flex gap-6">
+        <a href="#home" class="hover:text-brandGold transition-colors">Privacy Policy</a>
+        <a href="#home" class="hover:text-brandGold transition-colors">Terms of Service</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Top scroll progress bar
+    window.addEventListener('scroll', function () {
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      var p = max <= 0 ? 1 : window.scrollY / max;
+      var el = document.getElementById('scroll-progress');
+      if (el) el.style.transform = 'scaleX(' + Math.min(1, Math.max(0, p)) + ')';
+    });
+
+    // Collection filter + product grid (plain JS, no JSX/Babel/React)
+    var images = {
       chairBlue: "./public/images/Screenshot 2026-12-20 162824.png",
       chairRed: "./public/images/Screenshot 2026-12-20 115101.png",
       dining: "./public/images/Screenshot 2026-12-20 163020.png",
@@ -116,7 +473,7 @@
       partition: "./public/images/Screenshot 2026-12-20 163338.png",
     };
 
-    const collections = [
+    var collections = [
       { id: 'all', name: 'All Collections' },
       { id: 'living', name: 'Living Room' },
       { id: 'dining', name: 'Dining & Kitchen' },
@@ -124,7 +481,7 @@
       { id: 'bedroom', name: 'Bedroom' }
     ];
 
-    const products = [
+    var products = [
       { id: 1, title: 'Imperial Teak Sofa Set', category: 'living', price: '₹1,45,000', img: images.dining, desc: 'Hand-crafted solid teak wood sofa set with plush cushions and timeless design.' },
       { id: 2, title: 'Executive Ergonomic Workchair', category: 'office', price: '₹24,500', img: images.chairBlue, desc: 'Premium mesh seating with adjustable lumbar support and folding arms.' },
       { id: 3, title: 'Royal Sheesham Study Table', category: 'living', price: '₹98,000', img: images.sofa, desc: 'Solid sheesham wood study table with a smooth finish and spacious tabletop, perfect for home offices and student study spaces.' },
@@ -136,748 +493,300 @@
       { id: 9, title: 'Comfort Grey Recliner Chair', category: 'living', price: '₹78,000', img: images.recliner, desc: 'Soft grey recliner chair with breathable upholstery and smooth recline action, built for everyday comfort and relaxation.' }
     ];
 
-    // ============ 3D Perspective Tilt Card with Glare ============
-    function TiltCard({ children, className = "" }) {
-      const cardRef = useRef(null);
-      const [rotateX, setRotateX] = useState(0);
-      const [rotateY, setRotateY] = useState(0);
-      const [glare, setGlare] = useState({ x: 50, y: 50, opacity: 0 });
+    var activeCategory = 'all';
 
-      const handleMouseMove = (e) => {
-        if (!cardRef.current) return;
-        const rect = cardRef.current.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        const centerX = rect.width / 2;
-        const centerY = rect.height / 2;
-        const rX = -((y - centerY) / 10);
-        const rY = (x - centerX) / 10;
-        setRotateX(rX);
-        setRotateY(rY);
-        setGlare({
-          x: (x / rect.width) * 100,
-          y: (y / rect.height) * 100,
-          opacity: 0.15
+    function cardHTML(p) {
+      return '<div class="group cursor-pointer tilt-card">' +
+        '<div class="tilt-wrap relative aspect-[3/4] rounded-xl overflow-hidden border border-brandBorder shadow-sm">' +
+        '<img src="' + p.img + '" alt="' + p.title + '" class="w-full h-full object-cover block" />' +
+        '<span class="absolute top-4 left-4 bg-brandDark text-white text-[10px] uppercase tracking-wider px-3 py-1 z-10">' + p.category + '</span>' +
+        '</div>' +
+        '<div class="p-6 space-y-3 flex-1 flex flex-col justify-between">' +
+        '<div>' +
+        '<h3 class="font-serif font-bold text-xl text-brandDark">' + p.title + '</h3>' +
+        '<p class="text-brandStone text-xs line-clamp-2 mt-1">' + p.desc + '</p>' +
+        '</div>' +
+        '<div class="pt-4 border-t border-brandBorder flex items-center justify-between">' +
+        '<span class="font-serif font-bold text-brandGold text-lg">' + p.price + '</span>' +
+        '</div>' +
+        '</div>' +
+        '</div>';
+    }
+
+    function renderTabs() {
+      var tabsEl = document.getElementById('filter-tabs');
+      var html = '';
+      for (var i = 0; i < collections.length; i++) {
+        var c = collections[i];
+        var active = activeCategory === c.id ? ' text-white' : ' text-brandDark hover:text-brandGold';
+        var pressed = activeCategory === c.id ? ' aria-pressed="true"' : '';
+        html += '<button data-id="' + c.id + '" class="px-6 py-3 text-xs uppercase tracking-widest font-semibold transition-colors' + active + '"' + pressed + '>' + c.name + '</button>';
+      }
+      tabsEl.innerHTML = html;
+      var buttons = tabsEl.querySelectorAll('button');
+      for (var j = 0; j < buttons.length; j++) {
+        buttons[j].addEventListener('click', function () {
+          activeCategory = this.getAttribute('data-id');
+          renderTabs();
+          renderGrid();
         });
-      };
-
-      const handleMouseLeave = () => {
-        setRotateX(0);
-        setRotateY(0);
-        setGlare(prev => ({ ...prev, opacity: 0 }));
-      };
-
-      return (
-        <motion.div
-          ref={cardRef}
-          onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
-          style={{
-            transformStyle: "preserve-3d",
-            perspective: "1000px",
-          }}
-          animate={{ rotateX, rotateY }}
-          transition={{ type: "spring", stiffness: 300, damping: 20 }}
-          className={`relative overflow-hidden rounded-xl bg-white border border-brandBorder shadow-sm w-full max-w-full ${className}`}
-        >
-          {children}
-          {/* Glare overlay */}
-          <div
-            className="absolute inset-0 pointer-events-none transition-opacity duration-300"
-            style={{
-              opacity: glare.opacity,
-              background: `radial-gradient(circle at ${glare.x}% ${glare.y}%, rgba(255,255,255,0.8) 0%, transparent 80%)`
-            }}
-          />
-        </motion.div>
-      );
+      }
     }
 
-    function App() {
-      const [activeCategory, setActiveCategory] = useState('all');
-      const [bookingSuccess, setBookingSuccess] = useState(false);
-      const [formData, setFormData] = useState({ name: '', phone: '', date: '', notes: '' });
-
-      // Refs for scroll animation video
-      const scrollVideoRef = useRef(null);
-      const scrollSectionRef = useRef(null);
-
-      // Scroll progress bar
-      const { scrollYProgress } = useScroll();
-      const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
-
-      const filteredProducts = activeCategory === 'all'
-        ? products
-        : products.filter(p => p.category === activeCategory);
-
-      const handleBooking = (e) => {
-        e.preventDefault();
-        setBookingSuccess(true);
-        setTimeout(() => setBookingSuccess(false), 5000);
-        setFormData({ name: '', phone: '', date: '', notes: '' });
-      };
-
-      // Scroll-linked parallax/scale for hero visuals
-      const heroScale = useTransform(scrollYProgress, [0, 0.5], [1, 0.8]);
-      const titleY = useTransform(scrollYProgress, [0, 0.3], [0, -20]);
-      const textOpacity = useTransform(scrollYProgress, [0, 0.2], [1, 0.8]);
-
-      // Section parallax for craft section
-      const craftParallax = useTransform(scrollYProgress, [0, 0.5], [0, -50]);
-
-      // Scroll-linked video playback (rAF lerp + JS-controlled pinning)
-      useEffect(() => {
-        const container = scrollSectionRef.current;
-        const video = scrollVideoRef.current;
-        const pinnedVideo = document.querySelector('.scroll-scrub-pinned');
-        if (!container || !video || !pinnedVideo) return;
-
-        let rafId = null;
-        let lastScrollY = window.scrollY;
-
-        const updateVideoPositionAndTime = () => {
-          const rect = container.getBoundingClientRect();
-          const vh = window.innerHeight;
-
-          // ---- Position control for .scroll-scrub-pinned based on wrapper rect ----
-          if (rect.top > 0) {
-            // BEFORE the section: absolute at top
-            pinnedVideo.style.position = 'absolute';
-            pinnedVideo.style.top = '0';
-            pinnedVideo.style.left = '0';
-            pinnedVideo.style.width = '100%';
-            pinnedVideo.style.height = '100dvh';
-            pinnedVideo.style.bottom = 'auto';
-            pinnedVideo.style.zIndex = 'auto';
-          } else if (rect.top <= 0 && rect.bottom >= vh) {
-            // DURING the section: fixed-stuck in viewport
-            pinnedVideo.style.position = 'fixed';
-            pinnedVideo.style.top = '0';
-            pinnedVideo.style.left = '0';
-            pinnedVideo.style.width = '100%';
-            pinnedVideo.style.height = '100dvh';
-            pinnedVideo.style.bottom = 'auto';
-            pinnedVideo.style.zIndex = '10';
-          } else {
-            // AFTER the section: absolute at bottom
-            pinnedVideo.style.position = 'absolute';
-            pinnedVideo.style.top = 'auto';
-            pinnedVideo.style.left = '0';
-            pinnedVideo.style.width = '100%';
-            pinnedVideo.style.height = '100dvh';
-            pinnedVideo.style.bottom = '0';
-            pinnedVideo.style.zIndex = 'auto';
-          }
-
-          // Calculate scroll progress (0 to 1) across the scrub range
-          const containerHeight = container.offsetHeight;
-          let progress;
-          if (containerHeight <= vh) {
-            progress = 1;
-          } else {
-            progress = Math.max(0, Math.min(1, (-rect.top) / (containerHeight - vh)));
-          }
-
-          const targetTime = video.duration ? progress * video.duration : 0;
-          // Smooth lerp toward target instead of snapping
-          video.currentTime += (targetTime - video.currentTime) * 0.1;
-        };
-
-        const onScroll = () => {
-          if (Math.abs(window.scrollY - lastScrollY) > 0.5) {
-            lastScrollY = window.scrollY;
-            if (!rafId) {
-              rafId = requestAnimationFrame(updateVideoPositionAndTime);
-            }
-          }
-        };
-
-        window.addEventListener('scroll', onScroll, { passive: true });
-        updateVideoPositionAndTime();
-
-        return () => {
-          if (rafId) cancelAnimationFrame(rafId);
-          window.removeEventListener('scroll', onScroll);
-        };
-      }, []);
-
-      return (
-        <div className="min-h-screen flex flex-col selection:bg-brandGold selection:text-white">
-
-          {/* Top Scroll Progress Bar */}
-          <motion.div
-            className="fixed top-0 left-0 right-0 h-1 bg-brandGold z-[100] origin-left"
-            style={{ scaleX }}
-          />
-
-          {/* 1. Sticky Glass Navbar */}
-          <header className="fixed top-0 left-0 right-0 z-50 glass-nav border-b border-brandBorder/60">
-            <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.6 }}
-                className="flex items-center gap-3"
-              >
-                <span className="text-2xl font-serif font-bold tracking-tight text-brandDark">Jaideep Furnitures</span>
-                <span className="hidden sm:inline-block w-px h-6 bg-brandStone/30"></span>
-                <span className="hidden sm:inline-block text-xs uppercase tracking-widest text-brandStone font-medium">Pune Showroom</span>
-              </motion.div>
-
-              <nav className="hidden md:flex items-center gap-8">
-                {['home', 'collection', 'craft', 'reviews', 'contact'].map((sec, idx) => (
-                  <motion.a
-                    key={sec}
-                    href={`#${sec}`}
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: idx * 0.1 }}
-                    className="text-sm font-medium hover:text-brandGold transition-colors text-brandStone capitalize"
-                  >
-                    {sec === 'collection' ? 'Our Collection' : sec === 'craft' ? 'About Us' : sec}
-                  </motion.a>
-                ))}
-              </nav>
-
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.6 }}
-                className="flex items-center gap-4"
-              >
-                <a href="#contact" className="hidden sm:inline-flex px-6 py-2.5 gold-gradient text-white text-xs uppercase tracking-widest font-semibold rounded-none shadow-md hover:opacity-95 transition-opacity">
-                  Book Visit
-                </a>
-              </motion.div>
-            </div>
-          </header>
-
-          {/* 2. Hero Section - Full Background Image with Text Overlay */}
-          <section id="home" className="relative min-h-screen pt-32 pb-20 overflow-hidden">
-            {/* Full Background Image */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 1.2 }}
-              className="absolute inset-0 w-full h-full z-0"
-            >
-              <img
-                src="./WhatsApp%20Image%202026-12-20%20at%204.45.52%20PM.jpeg"
-                alt="Jaideep Furnitures Showroom - Premium Furniture Display"
-                className="absolute inset-0 w-full h-full object-cover"
-              />
-              {/* Dark overlay for text readability */}
-              <div className="absolute inset-0 bg-black/40 z-10" />
-            </motion.div>
-
-            {/* Content Overlay */}
-            <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center justify-center">
-              <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
-                className="space-y-6 text-white text-center px-4"
-              >
-                {/* Hero main headline */}
-                <motion.h1
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.2, duration: 0.6 }}
-                  className="font-serif text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight leading-[1.1] mx-auto"
-                >
-                  Jaydeep Furniture
-                </motion.h1>
-
-                <motion.p
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3, duration: 0.8 }}
-                  className="font-serif text-2xl sm:text-3xl italic mx-auto"
-                >
-                  Style, Comfort, Timeless Elegance
-                </motion.p>
-              </motion.div>
-            </div>
-          </section>
-
-          {/* 2a. Scroll Animation Video Section */}
-          <section ref={scrollSectionRef} className="scroll-scrub relative w-full overflow-x-clip">
-            {/* Sticky viewport for video (100dvh on mobile so address bars don't crop the animation) */}
-            <div className="scroll-scrub-pinned w-full relative">
-              <video
-                ref={scrollVideoRef}
-                className="absolute inset-0 w-full h-full object-cover"
-                src="./scroll%20animation.mp4"
-                muted
-                playsInline
-                preload="auto"
-              />
-              {/* Dark gradient overlay for text readability */}
-              <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/30 to-black/50 z-10" />
-
-              {/* Elegant overlay text */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center z-20 px-6 text-center text-white/90">
-                <motion.h3
-                  className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold mb-6"
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.8, delay: 0.2 }}
-                >
-                  Crafted for Living. Built to Last.
-                </motion.h3>
-                <motion.p
-                  className="text-white/80 max-w-3xl mx-auto text-lg sm:text-xl leading-relaxed"
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.8, delay: 0.4 }}
-                >
-                  From warm lounges and solid wood dining suites to quiet, focused study spaces — step inside Jaideep Furnitures, where timeless craftsmanship meets everyday comfort.
-                </motion.p>
-              </div>
-            </div>
-          </section>
-
-          {/* 3. Trust Strip & Stats with whileInView */}
-          <motion.section
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true, amount: "some" }}
-            transition={{ duration: 0.8 }}
-            className="py-12 bg-brandDark text-white"
-          >
-            <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-              {[
-                { stat: "4.4 ★", label: "Google Maps Rating (190+ Reviews)" },
-                { stat: "15+", label: "Years of Craftsmanship" },
-                { stat: "2,500+", label: "Pune Homes Furnished" },
-                { stat: "100%", label: "Solid Teak & Sheesham" },
-              ].map((item, idx) => (
-                <motion.div
-                  key={idx}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: "some" }}
-                  transition={{ delay: idx * 0.15, duration: 0.6 }}
-                >
-                  <p className="font-serif text-4xl sm:text-5xl font-bold text-brandGold mb-1">{item.stat}</p>
-                  <p className="text-xs uppercase tracking-widest text-white/70">{item.label}</p>
-                </motion.div>
-              ))}
-            </div>
-          </motion.section>
-
-          {/* 4. Signature Collection (#collection) with Filter AnimatePresence & Tilt Cards */}
-          <motion.section
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: "some" }}
-            transition={{ duration: 0.8 }}
-            id="collection"
-            className="py-24 px-6 bg-brandCream"
-          >
-            <div className="max-w-7xl mx-auto">
-
-              <div className="text-center max-w-2xl mx-auto mb-16 space-y-4">
-                <motion.span
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.8 }}
-                  className="text-brandGold text-xs uppercase tracking-widest font-semibold block"
-                >
-                  Curated Masterpieces
-                </motion.span>
-                <motion.h2
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.2, duration: 0.8 }}
-                  className="font-serif text-4xl sm:text-5xl font-bold text-brandDark" style={{ transform: `translateY(${titleY.get()}px)`, opacity: textOpacity.get() }}
-                >
-                  Our Signature Collection
-                </motion.h2>
-                <motion.p
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.3, duration: 0.8 }}
-                  className="text-brandStone text-base"
-                >
-                  Explore solid wood dining suites, executive workstations, study desks, and luxury lounge chairs.
-                </motion.p>
-              </div>
-
-              {/* Category Filter Tabs with layoutId active pill */}
-              <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.4, duration: 0.8 }}
-                className="flex flex-wrap justify-center gap-3 mb-12"
-              >
-                {collections.map(c => (
-                  <button
-                    key={c.id}
-                    onClick={() => setActiveCategory(c.id)}
-                    className={`relative px-6 py-3 text-xs uppercase tracking-widest font-semibold transition-colors ${
-                      activeCategory === c.id ? 'text-white' : 'text-brandDark hover:text-brandGold'
-                    }`}
-                  >
-                    {activeCategory === c.id && (
-                      <motion.div
-                        layoutId="activePill"
-                        className="absolute inset-0 bg-brandDark rounded-none shadow-md z-0"
-                        transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                      />
-                    )}
-                    <span className="relative z-10">{c.name}</span>
-                  </button>
-                ))}
-              </motion.div>
-
-              {/* Product Grid with AnimatePresence */}
-              <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-8">
-                <AnimatePresence>
-                  {filteredProducts.map(p => (
-                    <motion.div
-                      layout
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.9 }}
-                      transition={{ duration: 0.4 }}
-                      key={p.id}
-                    >
-                      <TiltCard className="h-full flex flex-col justify-between cursor-pointer group" onClick={() => {}}>
-                        <div className="relative w-full h-[200px] sm:h-64 bg-brandBorder/20 overflow-hidden">
-                          <img src={p.img} alt={p.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                          <span className="absolute top-4 left-4 bg-brandDark text-white text-[10px] uppercase tracking-wider px-3 py-1 z-10">
-                            {p.category}
-                          </span>
-                        </div>
-                        <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
-                          <div>
-                            <h3 className="font-serif font-bold text-xl text-brandDark">{p.title}</h3>
-                            <p className="text-brandStone text-xs line-clamp-2 mt-1">{p.desc}</p>
-                          </div>
-                          <div className="pt-4 border-t border-brandBorder flex items-center justify-between">
-                            <span className="font-serif font-bold text-brandGold text-lg">{p.price}</span>
-                            <span className="text-xs uppercase tracking-wider font-semibold text-brandDark group-hover:text-brandGold transition-colors">
-                              <a href={`./product.html?id=${p.id}`} className="hover:underline block">View Details →</a>
-                            </span>
-                          </div>
-                        </div>
-                      </TiltCard>
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
-              </motion.div>
-            </div>
-          </motion.section>
-
-          {/* Product Detail Navigation: View Details links open ./product.html?id=... */}
-
-          {/* 5. Craft Showcase (#craft) */}
-          <motion.section
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: "some" }}
-            transition={{ duration: 0.8 }}
-            id="craft"
-            className="py-24 px-6 bg-brandDark text-white relative overflow-hidden"
-          >
-            <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-12 items-center">
-              <div className="lg:col-span-6 space-y-6">
-                <motion.span
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.8 }}
-                  className="text-brandGold text-xs uppercase tracking-widest font-semibold block"
-                >
-                  Pune Legacy
-                </motion.span>
-                <motion.h2
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.1, duration: 0.8 }}
-                  className="font-serif text-4xl sm:text-5xl font-bold text-white leading-tight" style={{ transform: `translateY(${titleY.get()}px)`, opacity: textOpacity.get() }}
-                >
-                  Handcrafted Excellence in Every Joint & Grain
-                </motion.h2>
-                <motion.p
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.2, duration: 0.8 }}
-                  className="text-white/80 text-base leading-relaxed font-light"
-                >
-                  For over 15 years, Jaideep Furnitures has been Pune's trusted destination for luxury living. Every piece of timber is hand-selected, seasoned, and joined using time-honored woodworking techniques combined with modern ergonomic engineering.
-                </motion.p>
-                <motion.div
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.3, duration: 0.8 }}
-                  className="grid grid-cols-2 gap-6 pt-4"
-                >
-                  <div className="border-l-2 border-brandGold pl-4">
-                    <h4 className="font-serif font-bold text-xl text-white mb-1">Burmese Teak</h4>
-                    <p className="text-xs text-white/70">Naturally weather-resistant, durable timber.</p>
-                  </div>
-                  <div className="border-l-2 border-brandGold pl-4">
-                    <h4 className="font-serif font-bold text-xl text-white mb-1">Custom Upholstery</h4>
-                    <p className="text-xs text-white/70">Stain-resistant velvet & breathable leatherette.</p>
-                  </div>
-                </motion.div>
-              </div>
-              <motion.div
-                initial={{ opacity: 0, x: 30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.4, duration: 0.8 }}
-              >
-                <div className="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
-                  <img src={images.dining} alt="Craftsmanship" className="w-full h-[250px] md:h-[450px] object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-brandDark via-transparent to-transparent flex items-end p-8">
-                    <div>
-                      <motion.span
-                        initial={{ opacity: 0, x: 20 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.6 }}
-                        className="text-brandGold text-xs uppercase tracking-widest font-semibold"
-                      >
-                        Showroom Featured Suite
-                      </motion.span>
-                      <motion.h3
-                        initial={{ opacity: 0, x: 20 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.6, delay: 0.1 }}
-                        className="font-serif text-2xl font-bold text-white"
-                      >
-                        Imperial Teak Dining Suite
-                      </motion.h3>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            </div>
-          </motion.section>
-
-          {/* 6. Verified Client Reviews (#reviews) - EXACTLY PRESERVED */}
-          <motion.section
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: "some" }}
-            transition={{ duration: 0.8 }}
-            id="reviews"
-            className="py-24 px-6 bg-white"
-          >
-            <div className="w-full max-w-7xl mx-auto px-4 sm:px-6">
-              <div className="text-center max-w-2xl mx-auto mb-16 space-y-4">
-                <span className="text-brandGold text-xs uppercase tracking-widest font-semibold block">Client Testimonials</span>
-                <h2 className="font-serif text-4xl sm:text-5xl font-bold text-brandDark" style={{ transform: `translateY(${titleY.get()}px)`, opacity: textOpacity.get() }}>
-                  Trusted by 190+ Pune Homeowners
-                </h2>
-                <p className="text-brandStone text-base">4.4 ★ rating on Google Maps based on authentic customer reviews.</p>
-              </div>
-
-              <div className="grid md:grid-cols-3 gap-8">
-                {[
-                  { name: "Mahendra Bhambure", time: "5 months ago", quote: "Nice experience. Information for the product was given in details. Fittings were done properly and goods delivered to my place at very reasonable cost." },
-                  { name: "Tanvee Dabir", time: "a month ago", quote: "Good customer service. Additionally a good range of home furniture items. The quality of solid wood is exceptional." },
-                  { name: "Maheshwar Patankar", time: "3 months ago", quote: "Very good service!!! They have lots of variety in chairs, table, lockers. Trust worthy owner who attends customers personally." }
-                ].map((r, i) => (
-                    <div className="relative w-full px-4 py-8 sm:p-8 bg-brandCream flex flex-col justify-between">
-            <div className="space-y-4">
-              <div className="flex text-brandGold text-lg">★★★★★</div>
-              <p className="font-serif italic text-brandDark text-base leading-relaxed">"{r.quote}"</p>
-            </div>
-            <div className="pt-6 border-t border-brandBorder/60 flex items-center justify-between mt-6 flex-wrap gap-2">
-              <div>
-                <h4 className="font-bold text-sm text-brandDark">{r.name}</h4>
-                <span className="text-xs text-brandStone">Google Reviewer</span>
-              </div>
-              <span className="text-xs text-brandStone">{r.time}</span>
-            </div>
-          </div>
-                ))}
-              </div>
-            </div>
-          </motion.section>
-
-          {/* 7. Contact & Showroom Visit (#contact) */}
-          <motion.section
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: "some" }}
-            transition={{ duration: 0.8 }}
-            id="contact"
-            className="py-24 px-6 bg-brandCream border-t border-brandBorder"
-          >
-            <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-12 items-start">
-
-              <div className="lg:col-span-5 space-y-8 bg-white p-8 sm:p-10 border border-brandBorder rounded-2xl shadow-sm">
-                <div>
-                  <span className="text-brandGold text-xs uppercase tracking-widest font-semibold block mb-2">Visit Our Showroom</span>
-                  <h3 className="font-serif text-3xl font-bold text-brandDark mb-4">Jaideep Furnitures</h3>
-                  <p className="text-brandStone text-sm leading-relaxed mb-6">
-                    Near Main Road, Pune, Maharashtra, India. Open all 7 days from 10:00 AM to 9:00 PM.
-                  </p>
-                </div>
-
-                <div className="space-y-4 border-t border-brandBorder pt-6">
-                  <div className="flex items-center gap-3">
-                    <span className="font-bold text-brandGold">Phone:</span>
-                    <a href="tel:+919822000000" className="text-brandDark font-medium hover:text-brandGold transition-colors">+91 98220 00000</a>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="font-bold text-brandGold">Email:</span>
-                    <a href="mailto:info@jaideepfurnitures.com" className="text-brandDark font-medium hover:text-brandGold transition-colors">info@jaideepfurnitures.com</a>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="font-bold text-brandGold">Google Rating:</span>
-                    <span className="text-brandDark font-medium">4.4 ★ (190+ Reviews)</span>
-                  </div>
-                </div>
-
-                <div className="pt-4">
-                  <a
-                    href="https://maps.google.com/?q=Jaideep+Furnitures+Pune"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block w-full py-4 bg-brandDark text-white text-center text-xs uppercase tracking-widest font-semibold hover:bg-brandStone transition-colors"
-                  >
-                    Open in Google Maps →
-                  </a>
-                </div>
-              </div>
-
-              {/* Booking Form */}
-              <div className="lg:col-span-7 bg-white p-8 sm:p-10 border border-brandBorder rounded-2xl shadow-sm">
-                {bookingSuccess ? (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="text-center py-16 space-y-4"
-                  >
-                    <div className="w-16 h-16 gold-gradient text-white mx-auto rounded-full flex items-center justify-center text-2xl font-bold">✓</div>
-                    <h3 className="font-serif text-3xl font-bold text-brandDark">Visit Booked Successfully!</h3>
-                    <p className="text-brandStone text-sm max-w-md mx-auto">
-                      Thank you. We look forward to welcoming you at our Pune showroom. Our team will call you shortly to confirm.
-                    </p>
-                  </motion.div>
-                ) : (
-                  <form onSubmit={handleBooking} className="space-y-6">
-                    <div>
-                      <span className="text-brandGold text-xs uppercase tracking-widest font-semibold block mb-2">Priority Booking</span>
-                      <h3 className="font-serif text-3xl font-bold text-brandDark mb-2">Book a Showroom Visit</h3>
-                      <p className="text-brandStone text-sm">Fill out the details below and our owner/manager will personally attend to you upon arrival.</p>
-                    </div>
-
-                    <div className="grid sm:grid-cols-2 gap-6">
-                      <div>
-                        <label className="block text-xs uppercase tracking-wider font-bold text-brandDark mb-2">Your Name *</label>
-                        <input
-                          type="text"
-                          required
-                          value={formData.name}
-                          onChange={e => setFormData({...formData, name: e.target.value})}
-                          placeholder="Enter full name"
-                          className="w-full px-4 py-3 bg-brandCream border border-brandBorder text-brandDark text-sm focus:outline-none focus:border-brandGold"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs uppercase tracking-wider font-bold text-brandDark mb-2">Phone Number *</label>
-                        <input
-                          type="tel"
-                          required
-                          value={formData.phone}
-                          onChange={e => setFormData({...formData, phone: e.target.value})}
-                          placeholder="+91 98765 43210"
-                          className="w-full px-4 py-3 bg-brandCream border border-brandBorder text-brandDark text-sm focus:outline-none focus:border-brandGold"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs uppercase tracking-wider font-bold text-brandDark mb-2">Preferred Date & Time *</label>
-                      <input
-                        type="date"
-                        required
-                        value={formData.date}
-                        onChange={e => setFormData({...formData, date: e.target.value})}
-                        className="w-full px-4 py-3 bg-brandCream border border-brandBorder text-brandDark text-sm focus:outline-none focus:border-brandGold"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs uppercase tracking-wider font-bold text-brandDark mb-2">Specific Requirements / Notes</label>
-                      <textarea
-                        rows="4"
-                        value={formData.notes}
-                        onChange={e => setFormData({...formData, notes: e.target.value})}
-                        placeholder="Mention items of interest (e.g. Teak dining table, ergonomic workchair, custom sizes)..."
-                        className="w-full px-4 py-3 bg-brandCream border border-brandBorder text-brandDark text-sm focus:outline-none focus:border-brandGold"
-                      ></textarea>
-                    </div>
-
-          <div className="relative w-full overflow-hidden">
-                    <motion.button
-                      whileHover={{ scale: 1.1, x: 8 }}
-                      whileTap={{ scale: 0.95 }}
-                      type="submit"
-                      className="w-full py-4 gold-gradient text-white text-xs uppercase tracking-widest font-semibold shadow-md hover:opacity-95 transition-opacity"
-                      style={{ cursor: "pointer" }}
-                    >
-                      Confirm Showroom Visit
-                    </motion.button>
-            {/* Magnetic hover effect mask */}
-                    <div
-                      className="absolute inset-0 rounded-md bg-white/20 pointer-events-none opacity-0 hover:opacity-100 transition-opacity"
-                      style={{ transform: `translate(${(1 - textOpacity.get()) * 100}%, 0)` }}
-                    />
-                  </div>
-                  </form>
-                )}
-              </div>
-
-            </div>
-          </motion.section>
-
-          {/* Footer */}
-          <footer className="bg-brandDark text-white py-12 px-6 border-t border-white/10">
-            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6 text-xs text-white/70">
-              <div className="flex items-center gap-3">
-                <span className="font-serif font-bold text-white text-base">Jaideep Furnitures</span>
-                <span>— Premium Furniture Showroom, Pune</span>
-              </div>
-              <p>© 2026 Jaideep Furnitures. All rights reserved. 4.4 ★ Google Rated.</p>
-              <div className="flex gap-6">
-                <a href="#home" className="hover:text-brandGold transition-colors">Privacy Policy</a>
-                <a href="#home" className="hover:text-brandGold transition-colors">Terms of Service</a>
-              </div>
-            </div>
-          </footer>
-
-        </div>
-      );
+    function renderGrid() {
+      var grid = document.getElementById('product-grid');
+      var filtered = activeCategory === 'all' ? products : products.filter(function (p) { return p.category === activeCategory; });
+      var html = '';
+      for (var k = 0; k < filtered.length; k++) {
+        html += cardHTML(filtered[k]);
+      }
+      grid.innerHTML = html;
     }
 
-try {
-      ReactDOM.render(<App />, document.getElementById('root'));
-      console.log('OK: App rendered successfully');
-    } catch (err) {
-      console.error('RENDER ERROR:', err);
-      document.getElementById('root').innerHTML =
-        '<div style="padding:20px;color:red;font-family:sans-serif;"><h2>Render Error</h2><pre>' +
-        String(err && err.stack ? err.stack : err) +
-        '</pre></div>';
+    renderTabs();
+    renderGrid();
+
+    // Scroll-tilt card animation (vanilla JS rAF + scroll listener, 60fps)
+    (function () {
+      var cards = document.querySelectorAll('.tilt-card');
+      if (!cards.length) return;
+
+      function updateTilts() {
+        var wh = window.innerHeight;
+        var centerY = wh / 2;
+        for (var i = 0; i < cards.length; i++) {
+          var c = cards[i];
+          var r = c.getBoundingClientRect();
+          // Cards fully out of viewport: settle to flat
+          if (r.top >= wh || r.bottom <= 0) {
+            c.style.transform = 'rotateX(0deg) rotateY(0deg)';
+            continue;
+          }
+          // Card center relative to viewport center (-1 .. +1)
+          var cardCenter = r.top + r.height / 2;
+          var rel = (centerY - cardCenter) / (wh / 2 + r.height / 2);
+          rel = Math.max(-1, Math.min(1, rel));
+          // Alternating tilt direction per card index for a visible wave effect
+          var sign = i % 2 === 0 ? 1 : -1;
+          var rx = rel * 8 * sign;   // -8deg .. +8deg
+          var ry = rel * 4 * sign;   // -4deg .. +4deg
+          c.style.transform = 'rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
+        }
+      }
+
+      var ticking = false;
+      function onScroll() {
+        if (!ticking) {
+          requestAnimationFrame(updateTilts);
+          ticking = true;
+          setTimeout(function () { ticking = false; }, 16);
+        }
+      }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('load', updateTilts);
+      updateTilts();
+    })();
+
+    // Contact form booking — show-stopping animated confirmation
+    function handleBooking(e) {
+      e.preventDefault();
+      var form = document.getElementById('booking-form');
+      var success = document.getElementById('booking-success');
+      var ring = document.getElementById('confirm-ring');
+      var check = document.getElementById('confirm-check');
+      var glow = document.querySelector('.confirm-glow');
+      var sparklesWrap = document.getElementById('confirm-sparkles');
+      var headline = document.getElementById('booking-headline');
+      var subtitle = document.getElementById('booking-subtitle');
+      var progress = document.getElementById('booking-progress');
+      var words = headline ? headline.querySelectorAll('.book-word') : [];
+
+      // 1. Immediately hide the entire booking form
+      form.classList.add('hidden');
+
+      // 2. Show confirmation container (solid high-contrast bg-white)
+      success.classList.remove('hidden');
+      success.classList.remove('opacity-0');
+
+      // Clear previous sparkles
+      sparklesWrap.innerHTML = '';
+
+      // Reset SVG state
+      if (ring) {
+        ring.style.strokeDashoffset = '276';
+        ring.classList.remove('draw-ring');
+      }
+      if (check) {
+        check.style.strokeDashoffset = '62';
+        check.classList.remove('draw-check');
+      }
+      if (glow) {
+        glow.classList.remove('pulse-glow');
+        glow.style.opacity = '0';
+      }
+
+      // Reset headline words + subtitle + progress
+      for (var i = 0; i < words.length; i++) {
+        words[i].style.animation = 'none';
+        words[i].offsetHeight;
+      }
+      if (subtitle) {
+        subtitle.style.opacity = '0';
+        subtitle.style.transform = 'translateY(10px)';
+        subtitle.style.transition = 'none';
+      }
+      if (progress) {
+        progress.classList.remove('countdown-bar');
+        progress.style.width = '100%';
+      }
+
+      // 3. Multi-stage animation sequence
+      // Stage A: ring draws (0.7s) + glow pulse
+      ring.classList.add('draw-ring');
+      glow.classList.add('pulse-glow');
+
+      // Stage B: checkmark draws + elastic pop (starts ~0.55s into ring)
+      setTimeout(function () {
+        check.classList.add('draw-check');
+      }, 550);
+
+      // Stage C: sparkles burst around check (6-8 dots)
+      setTimeout(function () {
+        var cx = 50, cy = 50;
+        var count = 8;
+        for (var s = 0; s < count; s++) {
+          var angle = (s / count) * 2 * Math.PI;
+          var dist = 22 + Math.random() * 18;
+          var tx = (Math.cos(angle) * dist) + 'px';
+          var ty = (Math.sin(angle) * dist) + 'px';
+          var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          dot.setAttribute('cx', cx);
+          dot.setAttribute('cy', cy);
+          dot.setAttribute('r', 1.6 + Math.random() * 1.4);
+          dot.setAttribute('fill', s % 2 === 0 ? '#B48A5A' : '#10B981');
+          dot.setAttribute('style', 'opacity:0;');
+          dot.setAttribute('data-tx', tx);
+          dot.setAttribute('data-ty', ty);
+          sparklesWrap.appendChild(dot);
+          (function (d) {
+            setTimeout(function () {
+              d.style.opacity = '0.9';
+              d.style.transition = 'all 0.7s cubic-bezier(0.34, 1.56, 0.64, 1)';
+              d.style.transform = 'translate(' + d.getAttribute('data-tx') + ', ' + d.getAttribute('data-ty') + ') scale(0.35)';
+              d.style.opacity = '0';
+            }, 40 + s * 35);
+          })(dot);
+        }
+      }, 700);
+
+      // Stage D: headline words cascade with staggered 3D flip/rise + blur-to-sharp
+      var stagger = 75;
+      for (var i = 0; i < words.length; i++) {
+        (function (w, idx) {
+          setTimeout(function () {
+            w.style.animation = 'bookWord 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards';
+          }, idx * stagger);
+        })(words[i], i);
+      }
+
+      // Stage E: subtitle fades in after headline lands
+      setTimeout(function () {
+        if (subtitle) {
+          subtitle.style.opacity = '1';
+          subtitle.style.transform = 'translateY(0)';
+          subtitle.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+        }
+      }, words.length * stagger + 150);
+
+      // Stage F: countdown progress bar shrinks over 5s, then fade out & reset
+      setTimeout(function () {
+        if (progress) {
+          progress.classList.add('countdown-bar');
+        }
+      }, words.length * stagger + 250);
+
+      var totalDelay = 5000; // 5 seconds total before reset
+      setTimeout(function () {
+        // Fade out confirmation, reset form fields, show fresh form
+        success.classList.add('hidden');
+        form.reset();
+        form.classList.remove('hidden');
+      }, totalDelay);
+
+      return false;
     }
+
+    // Scroll-locked video playback: JS-controlled pinning + rAF lerp scrub
+    (function () {
+      var section = document.getElementById('video-scroll');
+      var video = document.getElementById('scroll-video');
+      var pinnedVideo = document.querySelector('.scroll-scrub-pinned');
+      var ticking = false;
+
+      function scrub() {
+        if (!section || !video || !pinnedVideo) return;
+
+        var vh = window.innerHeight;
+        var sectionH = section.offsetHeight;
+        var range = sectionH - vh;
+        var rect = section.getBoundingClientRect();
+
+        // ---- Position control for .scroll-scrub-pinned based on wrapper rect ----
+        if (rect.top > 0) {
+          // BEFORE the section: absolute at top
+          pinnedVideo.style.position = 'absolute';
+          pinnedVideo.style.top = '0';
+          pinnedVideo.style.left = '0';
+          pinnedVideo.style.width = '100%';
+          pinnedVideo.style.height = '100dvh';
+          pinnedVideo.style.bottom = 'auto';
+          pinnedVideo.style.zIndex = 'auto';
+        } else if (rect.top <= 0 && rect.bottom >= vh) {
+          // DURING the section: fixed-stuck in viewport
+          pinnedVideo.style.position = 'fixed';
+          pinnedVideo.style.top = '0';
+          pinnedVideo.style.left = '0';
+          pinnedVideo.style.width = '100%';
+          pinnedVideo.style.height = '100dvh';
+          pinnedVideo.style.bottom = 'auto';
+          pinnedVideo.style.zIndex = '10';
+        } else {
+          // AFTER the section: absolute at bottom
+          pinnedVideo.style.position = 'absolute';
+          pinnedVideo.style.top = 'auto';
+          pinnedVideo.style.left = '0';
+          pinnedVideo.style.width = '100%';
+          pinnedVideo.style.height = '100dvh';
+          pinnedVideo.style.bottom = '0';
+          pinnedVideo.style.zIndex = 'auto';
+        }
+
+        // Calculate scroll progress (0 to 1) across the scrub range
+        var range = sectionH - vh;
+        var progress;
+        if (range <= 0) {
+          progress = 1;
+        } else {
+          progress = Math.max(0, Math.min(1, -rect.top / range));
+        }
+
+        var target = video.duration ? progress * video.duration : 0;
+        // Smooth lerp toward target instead of snapping
+        video.currentTime += (target - video.currentTime) * 0.1;
+        ticking = false;
+      }
+
+      function onScroll() {
+        if (!ticking) {
+          requestAnimationFrame(scrub);
+          ticking = true;
+        }
+      }
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('load', scrub);
+      scrub();
+    })();
   </script>
 </body>
 </html>
