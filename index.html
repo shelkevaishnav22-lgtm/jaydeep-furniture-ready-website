@@ -217,6 +217,10 @@
     body a:focus-visible, body button:focus-visible { outline: 2px solid #9A7438; outline-offset: 3px; }
     body footer { border-top: 3px solid #9A7438; }
   </style>
+  <style>
+    /* Phones: no blur behind the header, which is costly to redraw over a moving video */
+    @media (max-width: 767px) { body .glass-nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: #F8F5EF; } }
+  </style>
 </head>
 <body class="bg-brandCream text-brandDark font-sans antialiased selection:bg-brandGold selection:text-white custom-scrollbar">
 
@@ -269,6 +273,16 @@
     <div class="scroll-scrub-pinned w-full relative">
       <video id="scroll-video" class="opacity-100 filter-none"
              src="./scroll%20animation.mp4" muted playsInline preload="auto"></video>
+      <script>
+        // Phones get a lighter copy made for scroll scrubbing; if it is missing, use the original
+        (function () {
+          if (!window.matchMedia('(max-width: 767px)').matches) return;
+          var v = document.getElementById('scroll-video');
+          var original = v.getAttribute('src');
+          v.addEventListener('error', function () { v.src = original; }, { once: true });
+          v.src = './scroll-mobile.mp4';
+        })();
+      </script>
     </div>
   </section>
 
@@ -806,6 +820,16 @@
       var pinnedVideo = document.querySelector('.scroll-scrub-pinned');
       var ticking = false;
 
+      // Phones: ask for a new frame only after the last one is ready, and keep easing after the finger stops
+      var phoneTarget = 0, phoneLoop = 0;
+      function phoneStep() {
+        phoneLoop = 0;
+        var diff = phoneTarget - video.currentTime;
+        if (Math.abs(diff) < 0.05) return;
+        if (!video.seeking) video.currentTime += diff * 0.35;
+        phoneLoop = requestAnimationFrame(phoneStep);
+      }
+
       function scrub() {
         if (!section || !video || !pinnedVideo) return;
 
@@ -855,7 +879,12 @@
 
         var target = video.duration ? progress * video.duration : 0;
         // Smooth lerp toward target instead of snapping
-        video.currentTime += (target - video.currentTime) * 0.1;
+        if (window.matchMedia('(max-width: 767px)').matches) {
+          phoneTarget = target;
+          if (!phoneLoop) phoneLoop = requestAnimationFrame(phoneStep);
+        } else {
+          video.currentTime += (target - video.currentTime) * 0.1;
+        }
         ticking = false;
       }
 
