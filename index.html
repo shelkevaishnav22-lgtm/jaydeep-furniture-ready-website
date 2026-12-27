@@ -12,11 +12,11 @@
       theme: {
         extend: {
           colors: {
-            brandDark: '#1C1917',
-            brandCream: '#F5F2EB',
-            brandGold: '#B48A5A',
-            brandStone: '#78716C',
-            brandBorder: '#E7E2D8',
+            brandDark: '#211913',
+            brandCream: '#F8F5EF',
+            brandGold: '#9A7438',
+            brandStone: '#5E544A',
+            brandBorder: '#E6DDCF',
           },
           fontFamily: {
             serif: ['Playfair Display', 'serif'],
@@ -33,14 +33,14 @@
       overflow-x: clip;
       -webkit-overflow-scrolling: touch;
     }
-    .glass-nav { background: rgba(245, 242, 235, 0.88); backdrop-filter: blur(14px); }
-    .gold-gradient { background: linear-gradient(135deg, #C59B6C 0%, #9E7345 100%); }
+    .glass-nav { background: rgba(248, 245, 239, 0.88); backdrop-filter: blur(14px); }
+    .gold-gradient { background: linear-gradient(135deg, #A27C40 0%, #7C5A28 100%); }
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: #F5F2EB; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: #B48A5A; border-radius: 3px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #F8F5EF; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #9A7438; border-radius: 3px; }
 
     /* Scroll animation section spacer + JS-controlled video pinning */
-    .scroll-scrub { height: 220vh; overflow-x: clip; position: relative; background: #1C1917; }
+    .scroll-scrub { height: 220vh; overflow-x: clip; position: relative; background: #211913; }
     @media (max-width: 767px) {
       .scroll-scrub { height: 160dvh; }
     }
@@ -51,7 +51,7 @@
       width: 100%;
       height: 100dvh;
       min-height: 100dvh;
-      background: #1C1917;
+      background: #211913;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -127,7 +127,7 @@
     }
 
     .book-shimmer {
-      background: linear-gradient(90deg, #ffffff 25%, #B48A5A 50%, #10B981 75%, #ffffff 100%);
+      background: linear-gradient(90deg, #ffffff 25%, #9A7438 50%, #10B981 75%, #ffffff 100%);
       background-size: 300% auto;
       -webkit-background-clip: text;
       background-clip: text;
@@ -152,9 +152,9 @@
       header > div.h-20 { height: 4rem; padding-left: 1rem; padding-right: 1rem; }
       header span.text-2xl { font-size: 1.2rem; }
       #menu-btn { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; width: 44px; height: 44px; }
-      #menu-btn span { display: block; width: 22px; height: 2px; background: #1C1917; }
-      #mobile-menu.open { display: block; background: #F5F2EB; border-top: 1px solid #E7E2D8; max-height: calc(100dvh - 4rem); overflow-y: auto; }
-      #mobile-menu a { display: block; padding: 14px 20px; border-bottom: 1px solid #E7E2D8; font-weight: 500; }
+      #menu-btn span { display: block; width: 22px; height: 2px; background: #211913; }
+      #mobile-menu.open { display: block; background: #F8F5EF; border-top: 1px solid #E6DDCF; max-height: calc(100dvh - 4rem); overflow-y: auto; }
+      #mobile-menu a { display: block; padding: 14px 20px; border-bottom: 1px solid #E6DDCF; font-weight: 500; }
       header a.gold-gradient { padding: 0.55rem 0.9rem; margin-left: auto; margin-right: 0.25rem; }
       section[id] { scroll-margin-top: 4rem; }
       #collection, #craft, #reviews, #contact { padding-top: 4rem; padding-bottom: 4rem; }
@@ -192,13 +192,30 @@
   </style>
   <style>
     /* ===== Curtain reveal on product photos ===== */
-    #product-grid .curtain::before, #product-grid .curtain::after { content: ''; position: absolute; top: 0; bottom: 0; width: 50.5%; background: #1C1917; z-index: 5; pointer-events: none; transition: transform 1s cubic-bezier(0.77, 0, 0.18, 1) var(--delay, 0s); }
-    #product-grid .curtain::before { left: 0; border-right: 2px solid #B48A5A; }
-    #product-grid .curtain::after { right: 0; border-left: 2px solid #B48A5A; }
+    #product-grid .curtain::before, #product-grid .curtain::after { content: ''; position: absolute; top: 0; bottom: 0; width: 50.5%; background: #211913; z-index: 5; pointer-events: none; transition: transform 1s cubic-bezier(0.77, 0, 0.18, 1) var(--delay, 0s); }
+    #product-grid .curtain::before { left: 0; border-right: 2px solid #9A7438; }
+    #product-grid .curtain::after { right: 0; border-left: 2px solid #9A7438; }
     #product-grid .curtain img { transform: scale(1.18); transition: transform 1.6s cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0s); }
     #product-grid .curtain.open::before { transform: translateX(-101%); }
     #product-grid .curtain.open::after { transform: translateX(101%); }
     #product-grid .curtain.open img { transform: scale(1); }
+  </style>
+  <style>
+    /* ===== Premium finish: colour and detail only ===== */
+    body h1, body h2, body h3 { letter-spacing: -0.01em; }
+    body #filter-tabs button { border: 1px solid #E6DDCF; border-radius: 2px; background: #FFFFFF; }
+    body #filter-tabs button[aria-pressed="true"] { background: #211913; border-color: #211913; color: #FFFFFF; }
+    body #craft .text-brandGold, body #video-scroll + section .text-brandGold, body footer a:hover { color: #D9B77A; }
+    body #collection h2::after, body #reviews h2::after { content: ''; display: block; width: 56px; height: 2px; margin: 18px auto 0; background: #9A7438; }
+    body #product-grid .tilt-card { background: #FFFFFF; border: 1px solid #E6DDCF; border-radius: 8px; padding: 10px; box-shadow: 0 18px 40px -24px rgba(33, 25, 19, 0.35); }
+    body #product-grid .tilt-wrap { border-radius: 4px; box-shadow: none; }
+    body #product-grid .tilt-card > div:last-child { padding: 1.25rem 0.75rem 0.5rem; }
+    body #reviews .grid > div, body #contact > div > div { border-radius: 8px; box-shadow: 0 18px 40px -28px rgba(33, 25, 19, 0.35); }
+    body header a.gold-gradient, body #booking-form button[type="submit"] { border-radius: 2px; }
+    body #booking-form input, body #booking-form textarea { border-radius: 2px; background: #FFFFFF; }
+    body #booking-form input:focus, body #booking-form textarea:focus { box-shadow: 0 0 0 3px rgba(154, 116, 56, 0.25); }
+    body a:focus-visible, body button:focus-visible { outline: 2px solid #9A7438; outline-offset: 3px; }
+    body footer { border-top: 3px solid #9A7438; }
   </style>
 </head>
 <body class="bg-brandCream text-brandDark font-sans antialiased selection:bg-brandGold selection:text-white custom-scrollbar">
@@ -421,12 +438,12 @@
             <svg id="confirm-svg" width="86" height="86" viewBox="0 0 100 100" class="block" style="overflow: visible;">
               <defs>
                 <radialGradient id="glowGrad" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="#B48A5A" stop-opacity="0.4"/>
-                  <stop offset="100%" stop-color="#B48A5A" stop-opacity="0"/>
+                  <stop offset="0%" stop-color="#9A7438" stop-opacity="0.4"/>
+                  <stop offset="100%" stop-color="#9A7438" stop-opacity="0"/>
                 </radialGradient>
               </defs>
               <circle class="confirm-glow" cx="50" cy="50" r="50" fill="url(#glowGrad)" opacity="0"/>
-              <circle id="confirm-ring" cx="50" cy="50" r="44" stroke="#1C1917" stroke-width="7" fill="none" stroke-linecap="round"
+              <circle id="confirm-ring" cx="50" cy="50" r="44" stroke="#211913" stroke-width="7" fill="none" stroke-linecap="round"
                       stroke-dasharray="276" stroke-dashoffset="276"/>
               <path id="confirm-check" d="M33 52 l12 16 l28 -32" stroke="#10B981" stroke-width="7" fill="none"
                     stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="62" stroke-dashoffset="62"/>
@@ -729,7 +746,7 @@
           dot.setAttribute('cx', cx);
           dot.setAttribute('cy', cy);
           dot.setAttribute('r', 1.6 + Math.random() * 1.4);
-          dot.setAttribute('fill', s % 2 === 0 ? '#B48A5A' : '#10B981');
+          dot.setAttribute('fill', s % 2 === 0 ? '#9A7438' : '#10B981');
           dot.setAttribute('style', 'opacity:0;');
           dot.setAttribute('data-tx', tx);
           dot.setAttribute('data-ty', ty);
