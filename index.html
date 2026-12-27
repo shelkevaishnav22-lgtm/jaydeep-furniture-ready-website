@@ -190,6 +190,16 @@
     #video-scroll + section { position: relative; overflow: hidden; }
     #video-scroll + section > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   </style>
+  <style>
+    /* ===== Curtain reveal on product photos ===== */
+    #product-grid .curtain::before, #product-grid .curtain::after { content: ''; position: absolute; top: 0; bottom: 0; width: 50.5%; background: #1C1917; z-index: 5; pointer-events: none; transition: transform 1s cubic-bezier(0.77, 0, 0.18, 1) var(--delay, 0s); }
+    #product-grid .curtain::before { left: 0; border-right: 2px solid #B48A5A; }
+    #product-grid .curtain::after { right: 0; border-left: 2px solid #B48A5A; }
+    #product-grid .curtain img { transform: scale(1.18); transition: transform 1.6s cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0s); }
+    #product-grid .curtain.open::before { transform: translateX(-101%); }
+    #product-grid .curtain.open::after { transform: translateX(101%); }
+    #product-grid .curtain.open img { transform: scale(1); }
+  </style>
 </head>
 <body class="bg-brandCream text-brandDark font-sans antialiased selection:bg-brandGold selection:text-white custom-scrollbar">
 
@@ -606,6 +616,7 @@
       if (!cards.length) return;
 
       function updateTilts() {
+        cards = document.querySelectorAll('.tilt-card'); // include cards redrawn by the filter buttons
         var wh = window.innerHeight;
         var centerY = wh / 2;
         for (var i = 0; i < cards.length; i++) {
@@ -638,6 +649,7 @@
       }
       window.addEventListener('scroll', onScroll, { passive: true });
       window.addEventListener('load', updateTilts);
+      if ('MutationObserver' in window) new MutationObserver(updateTilts).observe(document.getElementById('product-grid'), { childList: true });
       updateTilts();
     })();
 
@@ -933,6 +945,36 @@
           frame = null;
         }
       }).observe(strip);
+    })();
+  </script>
+  <script>
+    // Curtain reveal: each product photo opens when it scrolls into view
+    (function () {
+      var grid = document.getElementById('product-grid');
+      if (!grid || !('IntersectionObserver' in window) || !('MutationObserver' in window)) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      var viewer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          e.target.classList.add('open');
+          viewer.unobserve(e.target);
+        });
+      }, { threshold: 0.25 });
+
+      function prepare() {
+        viewer.disconnect();
+        var photos = grid.querySelectorAll('.tilt-wrap');
+        for (var i = 0; i < photos.length; i++) {
+          photos[i].style.setProperty('--delay', (i % 3) * 0.15 + 's');
+          photos[i].classList.add('curtain');
+          viewer.observe(photos[i]);
+        }
+      }
+
+      // Runs again whenever a filter button redraws the products
+      new MutationObserver(prepare).observe(grid, { childList: true });
+      prepare();
     })();
   </script>
 </body>
